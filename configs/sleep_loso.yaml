@@ -1,0 +1,69 @@
+# configs/sleep_loso.yaml
+# ============================================================
+# Group Resonance Network — Sleep Stage 1 vs Stage 2 (LOSO)
+# ============================================================
+# 267 subjects, binary classification, 2-second EEG epochs
+# Produced by prepare_grn_data.py → data/sleep_raw.npz
+# ============================================================
+
+experiment:
+  name: sleep_loso
+  seed: 42
+
+# ── Dataset ─────────────────────────────────────────────────
+dataset:
+  name: sleep
+  data_path: data/sleep_raw.npz     # output of prepare_grn_data.py
+  n_classes: 2
+  class_names: ['Stage 1', 'Stage 2']
+  # Set to true if you run preprocess_sleep.py to extract DE features first.
+  # Set to false to use raw EEG directly (slower but works out of the box).
+  feature_mode: false
+
+# ── Protocol ─────────────────────────────────────────────────
+protocol:
+  type: loso                    # Leave-One-Subject-Out
+  val_ratio: 0.1                # 10% of training fold used for validation
+
+# ── Model ───────────────────────────────────────────────────
+resonance:
+  k_refs: 3                   # reference subjects drawn per sample
+  mode: precompute
+   
+model:
+  n_classes: 2
+  d: 256                        # embedding dimension
+  prototypes: 8                     # number of learnable group prototypes
+           # 'precompute' (recommended) or 'online'
+  # Ablation switches — set to false to disable individual components
+  use_prototypes: true
+  use_resonance: true
+
+# ── Encoder ─────────────────────────────────────────────────
+encoder:
+  # CNN front-end kernel sizes (adjust if your channel count differs)
+  conv_channels: [32, 64]
+  transformer_heads: 4
+  transformer_layers: 2
+  dropout: 0.3
+
+# ── Loss ────────────────────────────────────────────────────
+loss:
+  lambda_proto: 0.1             # prototype alignment regularisation weight
+  tau: 0.07                     # temperature for prototype loss
+
+# ── Training ────────────────────────────────────────────────
+training:
+  batch_size: 64
+  learning_rate: 1.0e-4
+  weight_decay:  1.0e-4
+  epochs: 80
+  patience: 10                  # early stopping patience (epochs)
+  amp: true                     # mixed-precision (set false if no CUDA/MPS)
+  num_workers: 4
+
+# ── Outputs ─────────────────────────────────────────────────
+output:
+  base_dir: outputs/sleep_loso
+  save_predictions: true
+  save_confusion_matrix: true
